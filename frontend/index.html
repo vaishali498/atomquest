@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AtomQuest Video Support</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center; color: white;
+    }
+    .container { text-align: center; padding: 40px; }
+    h1 { font-size: 3rem; margin-bottom: 10px; color: #00d4ff; }
+    p { font-size: 1.2rem; color: #aaa; margin-bottom: 40px; }
+    .cards { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; }
+    .card {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px;
+      padding: 40px 50px;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-decoration: none; color: white;
+    }
+    .card:hover { background: rgba(0,212,255,0.15); border-color: #00d4ff; transform: translateY(-5px); }
+    .card .icon { font-size: 3rem; margin-bottom: 15px; }
+    .card h2 { font-size: 1.4rem; margin-bottom: 8px; }
+    .card p { font-size: 0.9rem; color: #aaa; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⚡ AtomQuest</h1>
+    <p>Real-Time Video Support Platform</p>
+    <div class="cards">
+      <a href="/agent" class="card">
+        <div class="icon">🎧</div>
+        <h2>Support Agent</h2>
+        <p>Create & manage video sessions</p>
+      </a>
+      <a href="/admin" class="card">
+        <div class="icon">📊</div>
+        <h2>Admin Dashboard</h2>
+        <p>Monitor all sessions & activity</p>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

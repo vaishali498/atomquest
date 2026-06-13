@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Join Support Call — AtomQuest</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: #e6edf3; height: 100vh; display: flex; flex-direction: column; }
+
+    #join-screen {
+      display: flex; align-items: center; justify-content: center; height: 100vh;
+      background: linear-gradient(135deg, #0f0c29, #302b63);
+    }
+    .join-box { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 50px 60px; text-align: center; min-width: 340px; }
+    .join-box h2 { font-size: 1.8rem; margin-bottom: 8px; color: #00d4ff; }
+    .join-box p { color: #888; margin-bottom: 30px; }
+    input { width: 100%; padding: 12px 16px; border-radius: 8px; border: 1px solid #333; background: #161b22; color: #fff; font-size: 1rem; margin-bottom: 16px; }
+    input:focus { outline: none; border-color: #00d4ff; }
+    .btn { width: 100%; padding: 13px; border: none; border-radius: 8px; background: #00d4ff; color: #000; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    .btn:hover { background: #00b8d9; }
+    .error-msg { color: #f85149; font-size: 0.9rem; margin-top: 10px; }
+
+    #app { display: none; flex: 1; flex-direction: column; }
+    header { background: #161b22; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30363d; }
+    header h1 { color: #00d4ff; font-size: 1.2rem; }
+    .ctrl-btns { display: flex; gap: 10px; }
+    .ctrl-btn { padding: 8px 16px; background: #21262d; border: 1px solid #30363d; color: #e6edf3; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+    .ctrl-btn:hover { background: #30363d; }
+    .ctrl-btn.active { background: #f85149; border-color: #f85149; }
+
+    .main-area { display: flex; flex: 1; overflow: hidden; }
+    .video-area { flex: 1; display: flex; flex-direction: column; background: #010409; padding: 20px; gap: 16px; }
+    .videos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1; }
+    .video-box { position: relative; background: #161b22; border-radius: 12px; overflow: hidden; border: 2px solid #30363d; min-height: 200px; }
+    .video-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .video-label { position: absolute; bottom: 10px; left: 12px; background: rgba(0,0,0,0.6); padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; }
+    .video-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 200px; color: #8b949e; font-size: 2rem; text-align: center; }
+
+    .chat-panel { width: 300px; min-width: 300px; background: #161b22; border-left: 1px solid #30363d; display: flex; flex-direction: column; }
+    .chat-header { padding: 16px 20px; border-bottom: 1px solid #30363d; font-weight: 600; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .message { max-width: 85%; }
+    .message.mine { align-self: flex-end; }
+    .message .bubble { padding: 10px 14px; border-radius: 12px; font-size: 0.88rem; line-height: 1.4; }
+    .message.mine .bubble { background: #1f6feb; border-radius: 12px 12px 2px 12px; }
+    .message.other .bubble { background: #21262d; border-radius: 12px 12px 12px 2px; }
+    .message .meta { font-size: 0.75rem; color: #8b949e; margin-bottom: 4px; }
+    .message.mine .meta { text-align: right; }
+    .chat-input-area { padding: 16px; border-top: 1px solid #30363d; display: flex; gap: 8px; align-items: center; }
+    .chat-input-area input { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid #30363d; background: #21262d; color: #fff; font-size: 0.9rem; }
+    .chat-input-area input:focus { outline: none; border-color: #00d4ff; }
+    .send-btn { padding: 10px 16px; background: #1f6feb; border: none; border-radius: 8px; color: #fff; cursor: pointer; }
+    .file-btn { padding: 10px; background: #21262d; border: 1px solid #30363d; border-radius: 8px; color: #8b949e; cursor: pointer; }
+
+    .recording-notice { background: #f85149; color: #fff; text-align: center; padding: 6px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<!-- JOIN SCREEN -->
+<div id="join-screen">
+  <div class="join-box">
+    <h2>📞 Join Support Call</h2>
+    <p>Enter your name to join the video session</p>
+    <input type="text" id="name-input" placeholder="Your name" maxlength="30" onkeydown="if(event.key==='Enter') joinCall()"/>
+    <button class="btn" onclick="joinCall()">Join Call</button>
+    <p class="error-msg" id="join-error"></p>
+  </div>
+</div>
+
+<!-- CALL UI -->
+<div id="app" style="display:none; flex-direction:column; height:100vh;">
+  <div id="recording-notice" class="recording-notice" style="display:none">🔴 This call is being recorded</div>
+  <header>
+    <h1>📞 Support Call</h1>
+    <div class="ctrl-btns">
+      <button class="ctrl-btn" id="mute-btn" onclick="toggleMute()">🎙️ Mute</button>
+      <button class="ctrl-btn" id="video-btn" onclick="toggleVideo()">📹 Stop Video</button>
+      <button class="ctrl-btn active" onclick="leaveCall()" style="background:#f85149; border-color:#f85149">🔴 Leave</button>
+    </div>
+  </header>
+  <div class="main-area">
+    <div class="video-area">
+      <div class="videos">
+        <div class="video-box">
+          <video id="local-video" autoplay muted playsinline></video>
+          <div class="video-label" id="my-label">You</div>
+        </div>
+        <div class="video-box">
+          <div class="video-placeholder" id="remote-placeholder">🎧<br><small>Waiting for agent...</small></div>
+          <video id="remote-video" autoplay playsinline style="display:none"></video>
+          <div class="video-label" id="remote-label" style="display:none">Support Agent</div>
+        </div>
+      </div>
+    </div>
+    <div class="chat-panel">
+      <div class="chat-header">💬 Chat</div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-area">
+        <label class="file-btn" title="Share file">
+          📎
+          <input type="file" id="file-input" style="display:none" onchange="sendFile()"/>
+        </label>
+        <input type="text" id="chat-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()"/>
+        <button class="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let token = null, sessionId = null, socket = null, myName = null;
+let localStream = null, peerConnections = {};
+let isMuted = false, isVideoOff = false;
+const ICE_SERVERS = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+// Get invite token from URL
+const urlParams = new URLSearchParams(window.location.search);
+const inviteToken = urlParams.get('token');
+
+if (!inviteToken) {
+  document.getElementById('join-error').textContent = 'Invalid invite link. Please ask the agent for a new link.';
+}
+
+async function joinCall() {
+  const name = document.getElementById('name-input').value.trim();
+  if (!name) return document.getElementById('join-error').textContent = 'Please enter your name.';
+
+  try {
+    const res = await fetch(`/api/sessions/join/${inviteToken}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    token = data.token; sessionId = data.sessionId; myName = name;
+    document.getElementById('my-label').textContent = name + ' (You)';
+    document.getElementById('join-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+
+    await startMedia();
+    initSocket();
+  } catch(e) {
+    document.getElementById('join-error').textContent = e.message;
+  }
+}
+
+async function startMedia() {
+  localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+  document.getElementById('local-video').srcObject = localStream;
+}
+
+function initSocket() {
+  socket = io();
+
+  socket.on('session-joined', ({ participants }) => {
+    participants.forEach(p => handleNewPeer(p.socketId, false));
+  });
+
+  socket.on('user-joined', ({ socketId, role }) => {
+    if (role === 'agent') handleNewPeer(socketId, false);
+  });
+
+  socket.on('user-left', ({ socketId }) => {
+    if (peerConnections[socketId]) { peerConnections[socketId].close(); delete peerConnections[socketId]; }
+    document.getElementById('remote-video').style.display = 'none';
+    document.getElementById('remote-placeholder').style.display = 'flex';
+    document.getElementById('remote-label').style.display = 'none';
+  });
+
+  socket.on('offer', async ({ from, offer }) => {
+    const pc = getOrCreatePC(from);
+    await pc.setRemoteDescription(offer);
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    socket.emit('answer', { to: from, answer });
+  });
+
+  socket.on('answer', async ({ from, answer }) => {
+    const pc = peerConnections[from];
+    if (pc) await pc.setRemoteDescription(answer);
+  });
+
+  socket.on('ice-candidate', async ({ from, candidate }) => {
+    const pc = peerConnections[from];
+    if (pc && candidate) await pc.addIceCandidate(new RTCIceCandidate(candidate));
+  });
+
+  socket.on('new-message', appendMessage);
+  socket.on('recording-status', ({ recording }) => {
+    document.getElementById('recording-notice').style.display = recording ? 'block' : 'none';
+  });
+  socket.on('session-ended', () => {
+    alert('The support agent has ended this session. Thank you!');
+    window.location.href = '/';
+  });
+
+  socket.emit('join-session', { sessionId, token, name: myName });
+}
+
+function getOrCreatePC(socketId) {
+  if (peerConnections[socketId]) return peerConnections[socketId];
+  const pc = new RTCPeerConnection(ICE_SERVERS);
+  peerConnections[socketId] = pc;
+  localStream?.getTracks().forEach(t => pc.addTrack(t, localStream));
+  pc.onicecandidate = e => { if (e.candidate) socket.emit('ice-candidate', { to: socketId, candidate: e.candidate }); };
+  pc.ontrack = e => {
+    document.getElementById('remote-video').srcObject = e.streams[0];
+    document.getElementById('remote-video').style.display = 'block';
+    document.getElementById('remote-placeholder').style.display = 'none';
+    document.getElementById('remote-label').style.display = 'block';
+  };
+  return pc;
+}
+
+async function handleNewPeer(socketId, weInitiate) {
+  const pc = getOrCreatePC(socketId);
+  if (weInitiate) {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    socket.emit('offer', { to: socketId, offer });
+  }
+}
+
+function toggleMute() {
+  isMuted = !isMuted;
+  localStream?.getAudioTracks().forEach(t => t.enabled = !isMuted);
+  document.getElementById('mute-btn').textContent = isMuted ? '🔇 Unmute' : '🎙️ Mute';
+  document.getElementById('mute-btn').classList.toggle('active', isMuted);
+}
+
+function toggleVideo() {
+  isVideoOff = !isVideoOff;
+  localStream?.getVideoTracks().forEach(t => t.enabled = !isVideoOff);
+  document.getElementById('video-btn').textContent = isVideoOff ? '📵 Start Video' : '📹 Stop Video';
+}
+
+function leaveCall() {
+  localStream?.getTracks().forEach(t => t.stop());
+  socket?.emit('leave-session');
+  window.location.href = '/';
+}
+
+function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const content = input.value.trim();
+  if (!content) return;
+  socket.emit('send-message', { sessionId, content });
+  input.value = '';
+}
+
+async function sendFile() {
+  const file = document.getElementById('file-input').files[0];
+  if (!file) return;
+  const fd = new FormData(); fd.append('file', file);
+  const res = await fetch('/api/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd });
+  const data = await res.json();
+  socket.emit('send-message', { sessionId, content: file.name, type: 'file', fileUrl: data.url, fileName: file.name });
+  document.getElementById('file-input').value = '';
+}
+
+function appendMessage(msg) {
+  const container = document.getElementById('chat-messages');
+  const isMe = msg.senderName === myName;
+  const div = document.createElement('div');
+  div.className = `message ${isMe ? 'mine' : 'other'}`;
+  const time = new Date(msg.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  let content = msg.type === 'file'
+    ? `<a href="${msg.fileUrl}" target="_blank" style="color:#00d4ff">📎 ${msg.fileName}</a>`
+    : msg.content;
+  div.innerHTML = `<div class="meta">${msg.senderName} · ${time}</div><div class="bubble">${content}</div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+</script>
+</body>
+</html>

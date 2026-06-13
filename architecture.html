@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<title>AtomQuest Architecture</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: #e6edf3; margin: 0; padding: 30px; }
+  h1 { color: #00d4ff; text-align: center; margin-bottom: 30px; }
+  .diagram { max-width: 900px; margin: 0 auto; }
+  .layer { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 20px 30px; margin-bottom: 20px; }
+  .layer h2 { color: #8b949e; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+  .boxes { display: flex; gap: 14px; flex-wrap: wrap; }
+  .box { background: #21262d; border: 1px solid #30363d; border-radius: 8px; padding: 14px 20px; flex: 1; min-width: 140px; text-align: center; }
+  .box .title { font-weight: 600; margin-bottom: 4px; }
+  .box .sub { font-size: 0.8rem; color: #8b949e; }
+  .arrow { text-align: center; color: #30363d; font-size: 1.5rem; margin: -8px 0; }
+  .blue { border-color: #1f6feb; }
+  .green { border-color: #3fb950; }
+  .purple { border-color: #8b49d4; }
+  .cyan { border-color: #00d4ff; }
+  table { width: 100%; border-collapse: collapse; margin-top: 30px; }
+  th { background: #21262d; padding: 12px; text-align: left; color: #8b949e; font-size: 0.85rem; border: 1px solid #30363d; }
+  td { padding: 12px; border: 1px solid #30363d; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<h1>⚡ AtomQuest — System Architecture</h1>
+<div class="diagram">
+
+  <div class="layer">
+    <h2>Frontend (Browser)</h2>
+    <div class="boxes">
+      <div class="box cyan"><div class="title">Agent Panel</div><div class="sub">/agent — Login, create session, video, chat</div></div>
+      <div class="box cyan"><div class="title">Customer Page</div><div class="sub">/join?token= — Join via invite, video, chat</div></div>
+      <div class="box cyan"><div class="title">Admin Dashboard</div><div class="sub">/admin — Monitor sessions, force-end</div></div>
+    </div>
+  </div>
+
+  <div class="arrow">↕ HTTP REST + WebSocket (Socket.io)</div>
+
+  <div class="layer">
+    <h2>Backend (Node.js + Express)</h2>
+    <div class="boxes">
+      <div class="box blue"><div class="title">REST API</div><div class="sub">POST /api/login<br>POST /api/sessions<br>GET /api/sessions/join/:token<br>POST /api/sessions/:id/end<br>POST /api/upload</div></div>
+      <div class="box green"><div class="title">Socket.io Signaling</div><div class="sub">join-session<br>offer / answer<br>ice-candidate<br>send-message<br>recording-start/stop</div></div>
+      <div class="box purple"><div class="title">Auth (JWT)</div><div class="sub">Agent: full access<br>Customer: invite-only<br>Role enforcement on all endpoints</div></div>
+    </div>
+  </div>
+
+  <div class="arrow">↕ File I/O + SQL</div>
+
+  <div class="layer">
+    <h2>Storage</h2>
+    <div class="boxes">
+      <div class="box"><div class="title">SQLite DB</div><div class="sub">sessions · participants · messages</div></div>
+      <div class="box"><div class="title">File Storage</div><div class="sub">./uploads/ — images, PDFs, docs</div></div>
+    </div>
+  </div>
+
+  <div class="arrow">↕ WebRTC (STUN)</div>
+
+  <div class="layer">
+    <h2>WebRTC Media Flow</h2>
+    <div class="boxes">
+      <div class="box"><div class="title">STUN Server</div><div class="sub">stun.l.google.com — NAT traversal</div></div>
+      <div class="box"><div class="title">Signaling</div><div class="sub">offer/answer/ICE via our Socket.io server (not P2P)</div></div>
+      <div class="box"><div class="title">Media Streams</div><div class="sub">getUserMedia → RTCPeerConnection → remote video</div></div>
+    </div>
+  </div>
+
+  <table>
+    <tr><th>Feature</th><th>Implementation</th><th>Status</th></tr>
+    <tr><td>Session Management</td><td>REST API + SQLite</td><td>✅ Done</td></tr>
+    <tr><td>Video/Audio Calling</td><td>WebRTC + Socket.io signaling</td><td>✅ Done</td></tr>
+    <tr><td>In-Call Chat</td><td>Socket.io + SQLite persistence</td><td>✅ Done</td></tr>
+    <tr><td>Role-Based Access</td><td>JWT tokens, server-enforced</td><td>✅ Done</td></tr>
+    <tr><td>Recording Control</td><td>Socket.io event broadcast</td><td>✅ Bonus</td></tr>
+    <tr><td>File Sharing</td><td>Multer upload + chat message</td><td>✅ Bonus</td></tr>
+    <tr><td>Admin Dashboard</td><td>REST API + live refresh</td><td>✅ Bonus</td></tr>
+  </table>
+</div>
+</body>
+</html>
